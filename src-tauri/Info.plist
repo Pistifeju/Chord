@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSSystemAdministrationUsageDescription</key>
+	<string>A program Chord runs needs elevated permission.</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>A program Chord runs wants to use AppleScript.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>A program Chord runs wants to use Bluetooth.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>A program Chord runs wants to use your calendar data.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>A program Chord runs wants to use your calendar data.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>A program Chord runs wants to use the camera.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>A program Chord runs wants to use your contacts.</string>
+	<key>NSLocationUsageDescription</key>
+	<string>A program Chord runs wants to use your location.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>A program Chord runs wants to use your microphone.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>A program Chord runs wants to use speech recognition.</string>
+	<key>NSRemindersUsageDescription</key>
+	<string>A program Chord runs wants to use your reminders.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>A program Chord runs wants to use your reminders.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>A program Chord runs wants to use your photo library.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>A program Chord runs wants to access the local network.</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>Your projects and the programs Chord runs can keep files in this folder.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>Your projects and the programs Chord runs can keep files in this folder.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Your projects and the programs Chord runs can keep files in this folder.</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>Your projects and the programs Chord runs can keep files on this volume.</string>
+	<key>NSNetworkVolumesUsageDescription</key>
+	<string>Your projects and the programs Chord runs can keep files on this volume.</string>
+</dict>
+</plist>
