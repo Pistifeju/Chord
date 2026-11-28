@@ -1,14 +1,13 @@
 use chord_core::lock;
 use std::collections::hash_map::DefaultHasher;
 use std::collections::{BTreeMap, HashSet, VecDeque};
+use std::ffi::OsStr;
 use std::fs::File;
 use std::hash::{Hash, Hasher};
-use std::io::{self, BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Write};
 use std::os::fd::AsRawFd;
 use std::os::unix::net::UnixStream;
-use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -21,6 +20,7 @@ use specta::Type;
 use crate::derived_data::path_hash;
 use crate::hot_reload;
 use crate::issues::BuildIssue;
+use crate::mac;
 use crate::plist;
 use crate::process;
 use crate::screen_view;
@@ -224,10 +224,12 @@ pub(crate) fn launch(
     command
         .env("SIMCTL_CHILD_DYLD_INSERT_LIBRARIES", &helper)
         .env("SIMCTL_CHILD_CHORD_PREVIEW_SOCKET", &socket);
-    let (child, reader) = process::merged_on_terminal(command, None)?;
+    let (mut child, reader) = process::merged_on_terminal(command, None)?;
     register(child.id());
     follow(
-        child,
+        move || {
+            let _ = child.wait();
+        },
         reader,
         Some(format!("{bundle}: ")),
         || socket.exists(),
@@ -257,21 +259,17 @@ pub(crate) fn launch_mac(
     hot_reload::launched(worktree, Platform::Mac, &debug_dylib, identity);
     let (ours, theirs) = UnixStream::pair()?;
     let fd = theirs.as_raw_fd();
-    let mut command = Command::new(folder.join(executable));
-    command
-        .current_dir(app.parent().unwrap_or(app))
-        .env("OS_ACTIVITY_DT_MODE", "YES")
-        .env("DYLD_INSERT_LIBRARIES", &helper)
-        .env("CHORD_PREVIEW_FD", fd.to_string());
-    unsafe {
-        command.pre_exec(move || match libc::fcntl(fd, libc::F_SETFD, 0) {
-            -1 => Err(io::Error::last_os_error()),
-            _ => Ok(()),
-        });
-    }
-    let (child, reader) = process::merged_on_terminal(command, None)?;
+    let fd_text = fd.to_string();
+    let (pid, reader) = mac::spawn(
+        app,
+        &executable,
+        &[
+            ("DYLD_INSERT_LIBRARIES", helper.as_os_str()),
+            ("CHORD_PREVIEW_FD", OsStr::new(&fd_text)),
+        ],
+        Some(fd),
+    )?;
     drop(theirs);
-    let pid = child.id();
     register(pid);
     writeln!(&ours, "{}", json!({ "op": "shown" }))?;
     let mut answer = BufReader::new(ours.try_clone()?);
@@ -283,7 +281,9 @@ pub(crate) fn launch_mac(
     });
     let path = worktree.to_path_buf();
     let followed = follow(
-        child,
+        move || {
+            let _ = mac::exit_code(pid);
+        },
         reader,
         None,
         move || heard.try_recv() == Ok(true),
@@ -323,7 +323,7 @@ pub(crate) fn launch_mac(
 }
 
 fn follow(
-    mut child: Child,
+    wait: impl FnOnce() + Send + 'static,
     reader: File,
     simctl_prefix: Option<String>,
     mut ready: impl FnMut() -> bool,
@@ -346,7 +346,7 @@ fn follow(
     let until = Instant::now() + HELPER_START;
     while !ready() {
         if Instant::now() > until {
-            std::thread::spawn(move || child.wait());
+            std::thread::spawn(wait);
             return Err(Error::Message(format!(
                 "The preview app did not start within {} s.",
                 HELPER_START.as_secs()
@@ -356,7 +356,7 @@ fn follow(
             Ok(line) => keep(line, &mut said),
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => {
-                let _ = child.wait();
+                wait();
                 return Err(Error::Message(end_reason(said.make_contiguous())));
             }
         }
@@ -365,7 +365,7 @@ fn follow(
         for line in lines {
             keep(line, &mut said);
         }
-        let _ = child.wait();
+        wait();
         on_exit(end_reason(said.make_contiguous()));
     });
     Ok(())
