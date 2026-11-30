@@ -15,7 +15,7 @@ export async function checkHarnesses(asked = false) {
   pickDuringCheck = null;
   harnessChecks.set({ ...current, running: true, asked });
   try {
-    const checks = await commands.checkHarnesses();
+    const checks = await commands.checkHarnesses(asked);
     const picked = pickDuringCheck as string | null;
     const pick = picked && shownHarnesses(checks).find((harness) => harness.name === picked);
     harnessChecks.set({ checks: pick && pick.takesPick ? withPick(checks, pick.name) : checks, running: false, asked: false });

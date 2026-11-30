@@ -5,6 +5,7 @@ mod running;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use chord_core::harness::read_shell_env_early;
 use chord_core::harness::sessions::Sessions;
 use chord_core::{Store, Terminals};
 use chord_ios::{AgentTools, Builds};
@@ -156,6 +157,7 @@ pub fn run() {
         .plugin(link_guard())
         .invoke_handler(ipc.invoke_handler())
         .setup(move |app| {
+            read_shell_env_early();
             ipc.mount_events(app);
             chord_ios::set_cache_folder(&app.path().app_cache_dir()?);
             if app.config().identifier.ends_with(".dev") {
