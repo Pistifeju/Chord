@@ -16,10 +16,12 @@ mod session_commands;
 mod session_dialogs;
 pub mod sessions;
 mod shell;
+mod shell_env;
 pub mod spend;
 mod subagents;
 
 pub use process::login_shell;
+pub use shell_env::{read_shell_env_early, reread_shell_env};
 
 use std::path::Path;
 use std::sync::{Arc, Mutex};

@@ -1,3 +1,4 @@
+use super::shell_env::shell_env;
 use crate::lock;
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Child, ChildStdin, Command, Stdio};
@@ -118,6 +119,17 @@ fn exit_code(child: &Mutex<Child>) -> Option<i32> {
 }
 
 pub fn login_shell(binary: &str, args: &[&str]) -> Command {
+    match shell_env() {
+        Some(env) => {
+            let mut command = Command::new(binary);
+            command.args(args).envs(env);
+            command
+        }
+        None => through_shell(binary, args),
+    }
+}
+
+fn through_shell(binary: &str, args: &[&str]) -> Command {
     match std::env::var("SHELL") {
         Ok(shell) if !shell.is_empty() => {
             let mut command = Command::new(shell);
